@@ -2,7 +2,9 @@ package com.example.kursinis.fxControllers;
 
 import com.example.kursinis.hibernateControl.GenericHibernate;
 import com.example.kursinis.model.*;
-import javafx.beans.property.SimpleIntegerProperty;
+import com.example.kursinis.util.UserDisplayName;
+import java.util.Objects;
+import java.util.function.Function;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -166,227 +168,128 @@ public class MainForm {
     // -------- INIT --------
     @FXML
     public void initialize() {
-        // Užsakymai
-        colOrderId.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleIntegerProperty(data.getValue().getId()));
-        colOrderName.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(data.getValue().getName()));
-        colOrderPrice.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleDoubleProperty(data.getValue().getPrice()));
-        colOrderBuyer.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(
-                        data.getValue().getBuyer() != null
-                                ? data.getValue().getBuyer().getName()
-                                : ""
-                ));
-        colOrderRestaurant.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(
-                        data.getValue().getRestaurant() != null
-                                ? data.getValue().getRestaurant().getName()
-                                : ""
-                ));
-        colOrderDriver.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(
-                        data.getValue().getDriver() != null
-                                ? data.getValue().getDriver().getName()
-                                : ""
-                ));
-        colOrderStatus.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(
-                        data.getValue().getStatus() != null
-                                ? data.getValue().getStatus().name()
-                                : ""
-                ));
-
-        orderTable.setItems(orders);
-
-        cmbFilterOrderStatus.setItems(FXCollections.observableArrayList(OrderStatus.values()));
-
-
-
-        // Vartotojai
-        colUserId.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleIntegerProperty(data.getValue().getId()));
-        colUserLogin.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(data.getValue().getLogin()));
-        colUserName.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(data.getValue().getName()));
-        colUserPhone.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(data.getValue().getPhoneNumber()));
-        userTable.setItems(users);
-
-        setupUserFilters();
-
-
-        // Restoranai
-        colRestName.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(data.getValue().getName()));
-        colRestAddress.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(data.getValue().getAddress()));
-        colRestPhone.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(data.getValue().getPhoneNumber()));
-        restaurantTable.setItems(restaurants);
-
-        // Vairuotojai
+        setupOrderTable();
+        setupUserTable();
+        setupRestaurantTable();
         if (driverTable != null) {
-            colDriverId.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleIntegerProperty(data.getValue().getId()));
-            colDriverLogin.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleStringProperty(data.getValue().getLogin()));
-            colDriverName.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleStringProperty(data.getValue().getName()));
-            colDriverPhone.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleStringProperty(data.getValue().getPhoneNumber()));
-            colDriverVehicle.setCellValueFactory(data -> {
-                VehicleType vt = data.getValue().getVehicleType();
-                return new javafx.beans.property.SimpleStringProperty(vt != null ? vt.name() : "");
-            });
-            colDriverLicence.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleStringProperty(
-                            data.getValue().getLicence() != null ? data.getValue().getLicence() : ""
-                    ));
-            driverTable.setItems(drivers);
-            // Patiekalai
-            colCuisineName.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleStringProperty(data.getValue().getName()));
-            colCuisinePrice.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleDoubleProperty(
-                            data.getValue().getPrice() != null ? data.getValue().getPrice() : 0
-                    ));
-            colCuisineRestaurant.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleStringProperty(
-                            data.getValue().getRestaurant() != null
-                                    ? data.getValue().getRestaurant().getName()
-                                    : ""
-                    ));
-            colCuisineSpicy.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleStringProperty(
-                            data.getValue().isSpicy() ? "Taip" : "Ne"
-                    ));
-            colCuisineVegan.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleStringProperty(
-                            data.getValue().isVegan() ? "Taip" : "Ne"
-                    ));
-            colCuisineDescription.setCellValueFactory(data ->
-                    new javafx.beans.property.SimpleStringProperty(
-                            data.getValue().getDescription() != null
-                                    ? data.getValue().getDescription()
-                                    : ""
-                    ));
-
-
-            cuisineTable.setItems(cuisines);
-
-            // Atsiliepimai
-            colReviewId.setCellValueFactory(data ->
-                    new SimpleIntegerProperty(data.getValue().getId()));
-
-            colReviewFrom.setCellValueFactory(data -> {
-                BasicUser owner = data.getValue().getCommentOwner();
-                if (owner == null) return new SimpleStringProperty("-");
-
-                String type = owner.getUserType();
-                String name;
-
-                switch (type) {
-                    case "restaurant":
-                        name = (owner instanceof Restaurant)
-                                ? ((Restaurant) owner).getName()
-                                : owner.getLogin();
-                        break;
-
-                    case "driver":
-                        name = "Vairuotojas " + owner.getLogin();
-                        break;
-
-                    case "client":
-                        name = owner.getName() + " " + owner.getSurname();
-                        break;
-
-                    default:
-                        name = owner.getLogin();
-                }
-
-                if (name == null || name.isBlank()) name = owner.getLogin();
-                return new SimpleStringProperty(name);
-            });
-
-            colReviewTo.setCellValueFactory(data -> {
-                BasicUser target = data.getValue().getFeedbackUser();
-                if (target == null) return new SimpleStringProperty("—");
-
-                String name;
-                switch (target.getUserType()) {
-                    case "restaurant":
-                        name = (target instanceof Restaurant)
-                                ? ((Restaurant) target).getName()
-                                : target.getLogin();
-                        break;
-                    case "driver":
-                        name = "Vairuotojas " + target.getLogin();
-                        break;
-                    case "client":
-                        name = target.getName() + " " + target.getSurname();
-                        break;
-                    default:
-                        name = target.getLogin();
-                }
-
-                if (name == null || name.isBlank()) name = target.getLogin();
-                return new SimpleStringProperty(name);
-            });
-
-
-            colReviewRating.setCellValueFactory(data ->
-                    new SimpleIntegerProperty(data.getValue().getRating()));
-
-            colReviewDate.setCellValueFactory(data ->
-                    new SimpleStringProperty(
-                            data.getValue().getDateCreated() != null
-                                    ? data.getValue().getDateCreated().toString()
-                                    : ""
-                    ));
-
-            colReviewText.setCellValueFactory(data ->
-                    new SimpleStringProperty(
-                            data.getValue().getReviewText() != null
-                                    ? data.getValue().getReviewText()
-                                    : ""
-                    ));
-
-            reviewTable.setItems(reviews);
-
-            txtFilterOrderName.textProperty().addListener((obs, o, n) -> filterOrders());
-            txtFilterOrderBuyer.textProperty().addListener((obs, o, n) -> filterOrders());
-            cmbFilterOrderStatus.valueProperty().addListener((obs, o, n) -> filterOrders());
-
-
+            setupDriverTable();
         }
-        colRatingId.setCellValueFactory(new PropertyValueFactory<>("id"));
-        colRatingComment.setCellValueFactory(new PropertyValueFactory<>("comment"));
-        colRatingDate.setCellValueFactory(new PropertyValueFactory<>("dateCreated"));
-        colRatingStars.setCellValueFactory(new PropertyValueFactory<>("stars"));
+        setupCuisineTable();
+        setupReviewTable();
+        setupOrderFilters();
+        setupRatingTable();
 
-        colRatingAuthor.setCellValueFactory(c ->
-                new SimpleObjectProperty<>(c.getValue().getAuthor() != null ?
-                        c.getValue().getAuthor().getId() : null));
-
-        colRatingDriver.setCellValueFactory(c ->
-                new SimpleObjectProperty<>(c.getValue().getDriver() != null ?
-                        c.getValue().getDriver().getId() : null));
-
-        colRatingRestaurant.setCellValueFactory(c ->
-                new SimpleObjectProperty<>(c.getValue().getRestaurant() != null ?
-                        c.getValue().getRestaurant().getId() : null));
-
-        ratingTable.setItems(FXCollections.observableArrayList());
         loadRatings();
-
-
         reloadOrdersFromDb();
         reloadUsersFromDb();
         reloadRestaurantsFromDb();
         reloadReviewsFromDb();
+    }
+
+    private void setupOrderTable() {
+        showNumber(colOrderId, FoodOrder::getId);
+        showText(colOrderName, FoodOrder::getName);
+        showNumber(colOrderPrice, FoodOrder::getPrice);
+        showText(colOrderBuyer, o -> nameOf(o.getBuyer()));
+        showText(colOrderRestaurant, o -> nameOf(o.getRestaurant()));
+        showText(colOrderDriver, o -> nameOf(o.getDriver()));
+        showText(colOrderStatus, o -> textOrEmpty(o.getStatus()));
+        orderTable.setItems(orders);
+
+        cmbFilterOrderStatus.setItems(FXCollections.observableArrayList(OrderStatus.values()));
+    }
+
+    private void setupUserTable() {
+        showNumber(colUserId, BasicUser::getId);
+        showText(colUserLogin, BasicUser::getLogin);
+        showText(colUserName, BasicUser::getName);
+        showText(colUserPhone, BasicUser::getPhoneNumber);
+        userTable.setItems(users);
+
+        setupUserFilters();
+    }
+
+    private void setupRestaurantTable() {
+        showText(colRestName, Restaurant::getName);
+        showText(colRestAddress, Restaurant::getAddress);
+        showText(colRestPhone, Restaurant::getPhoneNumber);
+        restaurantTable.setItems(restaurants);
+    }
+
+    private void setupDriverTable() {
+        showNumber(colDriverId, Driver::getId);
+        showText(colDriverLogin, Driver::getLogin);
+        showText(colDriverName, Driver::getName);
+        showText(colDriverPhone, Driver::getPhoneNumber);
+        showText(colDriverVehicle, d -> textOrEmpty(d.getVehicleType()));
+        showText(colDriverLicence, d -> textOrEmpty(d.getLicence()));
+        driverTable.setItems(drivers);
+    }
+
+    private void setupCuisineTable() {
+        showText(colCuisineName, Cuisine::getName);
+        showNumber(colCuisinePrice, c -> c.getPrice() != null ? c.getPrice() : 0.0);
+        showText(colCuisineRestaurant, c -> nameOf(c.getRestaurant()));
+        showText(colCuisineSpicy, c -> yesNo(c.isSpicy()));
+        showText(colCuisineVegan, c -> yesNo(c.isVegan()));
+        showText(colCuisineDescription, c -> textOrEmpty(c.getDescription()));
+        cuisineTable.setItems(cuisines);
+    }
+
+    private void setupReviewTable() {
+        showNumber(colReviewId, Review::getId);
+        showText(colReviewFrom, r -> displayNameOr(r.getCommentOwner(), "-"));
+        showText(colReviewTo, r -> displayNameOr(r.getFeedbackUser(), "—"));
+        showNumber(colReviewRating, Review::getRating);
+        showText(colReviewDate, r -> textOrEmpty(r.getDateCreated()));
+        showText(colReviewText, r -> textOrEmpty(r.getReviewText()));
+        reviewTable.setItems(reviews);
+    }
+
+    private void setupOrderFilters() {
+        txtFilterOrderName.textProperty().addListener((obs, o, n) -> filterOrders());
+        txtFilterOrderBuyer.textProperty().addListener((obs, o, n) -> filterOrders());
+        cmbFilterOrderStatus.valueProperty().addListener((obs, o, n) -> filterOrders());
+    }
+
+    private void setupRatingTable() {
+        colRatingId.setCellValueFactory(new PropertyValueFactory<>("id"));
+        colRatingComment.setCellValueFactory(new PropertyValueFactory<>("comment"));
+        colRatingDate.setCellValueFactory(new PropertyValueFactory<>("dateCreated"));
+        colRatingStars.setCellValueFactory(new PropertyValueFactory<>("stars"));
+        colRatingAuthor.setCellValueFactory(c -> new SimpleObjectProperty<>(idOf(c.getValue().getAuthor())));
+        colRatingDriver.setCellValueFactory(c -> new SimpleObjectProperty<>(idOf(c.getValue().getDriver())));
+        colRatingRestaurant.setCellValueFactory(c -> new SimpleObjectProperty<>(idOf(c.getValue().getRestaurant())));
+    }
+
+    // -------- Stulpelių pagalbiniai metodai --------
+
+    private static <S> void showText(TableColumn<S, String> column, Function<S, String> value) {
+        column.setCellValueFactory(data -> new SimpleStringProperty(value.apply(data.getValue())));
+    }
+
+    private static <S> void showNumber(TableColumn<S, Number> column, Function<S, Number> value) {
+        column.setCellValueFactory(data -> new SimpleObjectProperty<>(value.apply(data.getValue())));
+    }
+
+    private static String nameOf(User user) {
+        return user != null ? user.getName() : "";
+    }
+
+    private static Integer idOf(User user) {
+        return user != null ? user.getId() : null;
+    }
+
+    private static String textOrEmpty(Object value) {
+        return Objects.toString(value, "");
+    }
+
+    private static String yesNo(boolean value) {
+        return value ? "Taip" : "Ne";
+    }
+
+    private static String displayNameOr(BasicUser user, String placeholder) {
+        return user != null ? UserDisplayName.of(user) : placeholder;
     }
 
     private void reloadOrdersFromDb() {
@@ -1112,30 +1015,6 @@ public class MainForm {
     }
 
     private void loadRatings() {
-
-        colRatingId.setCellValueFactory(new PropertyValueFactory<>("id"));
-        colRatingComment.setCellValueFactory(new PropertyValueFactory<>("comment"));
-        colRatingDate.setCellValueFactory(new PropertyValueFactory<>("dateCreated"));
-        colRatingStars.setCellValueFactory(new PropertyValueFactory<>("stars"));
-
-        colRatingAuthor.setCellValueFactory(c ->
-                new SimpleObjectProperty<>(
-                        c.getValue().getAuthor() != null ? c.getValue().getAuthor().getId() : null
-                )
-        );
-
-        colRatingDriver.setCellValueFactory(c ->
-                new SimpleObjectProperty<>(
-                        c.getValue().getDriver() != null ? c.getValue().getDriver().getId() : null
-                )
-        );
-
-        colRatingRestaurant.setCellValueFactory(c ->
-                new SimpleObjectProperty<>(
-                        c.getValue().getRestaurant() != null ? c.getValue().getRestaurant().getId() : null
-                )
-        );
-
         ratingTable.getItems().setAll(gh.getAllRecords(Rating.class));
     }
 
