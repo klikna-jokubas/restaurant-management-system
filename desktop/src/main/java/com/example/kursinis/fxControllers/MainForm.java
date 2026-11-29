@@ -715,47 +715,36 @@ public class MainForm {
         }
     }
     private void applyPermissions() {
-        if (loggedInUser == null) return;
+        if (loggedInUser == null) {
+            return;
+        }
 
         boolean admin = loggedInUser.isAdmin();
-        boolean isRest = loggedInUser.getUserType().equals("restaurant");
+        boolean adminOrRestaurant = admin || "restaurant".equals(loggedInUser.getUserType());
 
-        // --- Cuisines ---
-        if (btnDeleteCuisine != null)
-            btnDeleteCuisine.setDisable(!(admin || isRest));
+        // tik administratorius
+        enableOnlyIf(admin, btnAddRestaurant, btnDeleteRestaurant);
+        enableOnlyIf(admin, tabUsers, tabRestaurants, tabDrivers, tabRatings);
 
-        if (btnEditCuisine != null)
-            btnEditCuisine.setDisable(!(admin || isRest));
+        // administratorius ir restoranas
+        enableOnlyIf(adminOrRestaurant, btnAddCuisine, btnEditCuisine, btnDeleteCuisine, btnEditRestaurant);
+        enableOnlyIf(adminOrRestaurant, tabCuisines);
+    }
 
-        if (btnAddCuisine != null)
-            btnAddCuisine.setDisable(!(admin || isRest));
+    private static void enableOnlyIf(boolean allowed, Button... buttons) {
+        for (Button button : buttons) {
+            if (button != null) {
+                button.setDisable(!allowed);
+            }
+        }
+    }
 
-        if (tabRatings != null)
-            tabRatings.setDisable(!admin);
-
-        if (tabUsers != null)
-            tabUsers.setDisable(!admin);
-
-        if (tabRestaurants != null)
-            tabRestaurants.setDisable(!admin);
-
-        boolean isRestr = loggedInUser.getUserType().equals("restaurant");
-
-        if (btnAddRestaurant != null)
-            btnAddRestaurant.setDisable(!admin);  // tik admin
-
-        if (btnDeleteRestaurant != null)
-            btnDeleteRestaurant.setDisable(!admin); // tik admin
-
-        if (btnEditRestaurant != null)
-            btnEditRestaurant.setDisable(!(admin || isRestr)); // admin + restoranas
-
-
-        if (tabDrivers != null)
-            tabDrivers.setDisable(!admin);
-
-        if (tabCuisines != null)
-            tabCuisines.setDisable(!(admin || isRest));
+    private static void enableOnlyIf(boolean allowed, Tab... tabs) {
+        for (Tab tab : tabs) {
+            if (tab != null) {
+                tab.setDisable(!allowed);
+            }
+        }
     }
 
     // -------- RESTORANAI --------
