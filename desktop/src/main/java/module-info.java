@@ -6,7 +6,7 @@ module com.example.kontras {
     requires java.naming;
     requires mysql.connector.j;
     requires jakarta.persistence;
-    requires lombok;
+    requires static lombok;
 
     requires org.controlsfx.controls;
     requires com.dlsc.formsfx;
