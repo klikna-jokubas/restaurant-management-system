@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.function.Consumer;
 
 @RestController
 public class DriverController {
@@ -42,40 +43,29 @@ public class DriverController {
     // INSERT DRIVER
     @PostMapping("insertDriver")
     public @ResponseBody Driver insertDriver(@RequestBody Driver driver) {
-        driverRepo.save(driver);
-        return driverRepo.findById(driver.getId()).orElse(null);
+        return driverRepo.save(driver);
     }
-
-
 
     // UPDATE DRIVER BY ID
     @PutMapping("updateDriverById/{id}")
-    public @ResponseBody Driver updateDriverById(
-            @RequestBody String info,
-            @PathVariable int id
-    ) {
+    public @ResponseBody Driver updateDriverById(@RequestBody String info, @PathVariable int id) {
         Driver driver = driverRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Driver not found"));
+        Properties props = new Gson().fromJson(info, Properties.class);
 
-        Gson gson = new Gson();
-        Properties props = gson.fromJson(info, Properties.class);
+        setIfNotNull(props.getProperty("name"), driver::setName);
+        setIfNotNull(props.getProperty("surname"), driver::setSurname);
+        setIfNotNull(props.getProperty("phoneNumber"), driver::setPhoneNumber);
+        setIfNotNull(props.getProperty("licence"), driver::setLicence);
 
-        if (props.getProperty("name") != null)
-            driver.setName(props.getProperty("name"));
-
-        if (props.getProperty("surname") != null)
-            driver.setSurname(props.getProperty("surname"));
-
-        if (props.getProperty("phoneNumber") != null)
-            driver.setPhoneNumber(props.getProperty("phoneNumber"));
-
-        if (props.getProperty("licence") != null)
-            driver.setLicence(props.getProperty("licence"));
-
-        driverRepo.save(driver);
-        return driverRepo.findById(id).orElse(null);
+        return driverRepo.save(driver);
     }
 
+    private static void setIfNotNull(String value, Consumer<String> setter) {
+        if (value != null) {
+            setter.accept(value);
+        }
+    }
 
     // DELETE DRIVER
     @DeleteMapping("deleteDriver/{id}")
