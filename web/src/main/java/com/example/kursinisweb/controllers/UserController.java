@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.Properties;
+import java.util.function.Consumer;
 
 @RestController
 
@@ -58,46 +59,46 @@ public class UserController {
 
     @PutMapping("updateUser")
     public User updateUser(@RequestBody Map<String, Object> data) {
-
-        Object idObj = data.get("id");
-        int id;
-
-        if (idObj instanceof Number)
-            id = ((Number) idObj).intValue();
-        else
-            id = Integer.parseInt(idObj.toString());
-
-        User existing = userRepo.findById(id)
+        User existing = userRepo.findById(parseId(data.get("id")))
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // COMMON FIELDS
-        if (data.containsKey("name")) existing.setName((String) data.get("name"));
-        if (data.containsKey("surname")) existing.setSurname((String) data.get("surname"));
-        if (data.containsKey("phoneNumber")) existing.setPhoneNumber((String) data.get("phoneNumber"));
-
-        // HASHED PASSWORD UPDATE
-        if (data.containsKey("password")) {
-            String raw = (String) data.get("password");
-            if (raw != null && !raw.isBlank()) {
-                existing.setPassword(PasswordUtil.hashPassword(raw)); // ✔ hash
-            }
-        }
-
-        // BASIC USER
-        if (existing instanceof BasicUser basic) {
-            if (data.containsKey("address")) {
-                basic.setAddress((String) data.get("address"));
-            }
-        }
-
-        // DRIVER
-        if (existing instanceof Driver driver) {
-            if (data.containsKey("vehicleType")) {
-                driver.setVehicleType(VehicleType.valueOf((String) data.get("vehicleType")));
-            }
-        }
+        updateCommonFields(existing, data);
+        updatePassword(existing, data);
+        updateTypeSpecificFields(existing, data);
 
         return userRepo.save(existing);
+    }
+
+    private static int parseId(Object id) {
+        return id instanceof Number number ? number.intValue() : Integer.parseInt(id.toString());
+    }
+
+    private static void updateCommonFields(User user, Map<String, Object> data) {
+        setIfPresent(data, "name", user::setName);
+        setIfPresent(data, "surname", user::setSurname);
+        setIfPresent(data, "phoneNumber", user::setPhoneNumber);
+    }
+
+    private static void updatePassword(User user, Map<String, Object> data) {
+        String raw = (String) data.get("password");
+        if (raw != null && !raw.isBlank()) {
+            user.setPassword(PasswordUtil.hashPassword(raw));
+        }
+    }
+
+    private static void updateTypeSpecificFields(User user, Map<String, Object> data) {
+        if (user instanceof BasicUser basic) {
+            setIfPresent(data, "address", basic::setAddress);
+        }
+        if (user instanceof Driver driver) {
+            setIfPresent(data, "vehicleType", value -> driver.setVehicleType(VehicleType.valueOf(value)));
+        }
+    }
+
+    private static void setIfPresent(Map<String, Object> data, String key, Consumer<String> setter) {
+        if (data.containsKey(key)) {
+            setter.accept((String) data.get(key));
+        }
     }
 
 
